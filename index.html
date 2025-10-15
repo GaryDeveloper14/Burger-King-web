@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Burger King</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            
+            font-size: 15px;
+           background-image: url('https://cdn.pixabay.com/photo/2019/11/13/10/40/burger-4623235_1280.jpg');
+        background-size: cover;
+        background-position: center;
+        }
+
+        .recipe-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .recipe-card {
+            transition: all 0.3s ease;
+        }
+        
+        .category-chip {
+            transition: all 0.2s ease;
+        }
+        
+        .category-chip:hover {
+            transform: scale(1.05);
+        }
+        
+        .category-chip.active {
+            background-color: #fff200;
+            color: rgb(0, 0, 0);
+        }
+        
+        .ingredient-checkbox:checked + span {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+        
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.7);
+        }
+        
+        .animate-scale {
+            animation: scaleIn 0.3s ease-out;
+        }
+        
+        @keyframes scaleIn {
+            from {
+                transform: scale(0.95);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-utensils text-3xl">
+                        <span style="font-size: 30px;"></span>
+            
+            
+                    </i>
+                    <h1 class="text-2xl font-bold">
+                        <span style="font-size: 70px;"> Burger King</span>
+                    </h1>
+                </div>
+                <button id="add-recipe-btn" class="bg-white text-orange-500 px-4 py-2 rounded-full font-medium hover:bg-orange-100 transition">
+                    <i class="fas fa-plus mr-2"></i> Add Order
+                </button>
+            </div>
+            
+            <div class="mt-8">
+                <div class="max-w-2xl mx-auto relative">
+                    <input type="text" id="search-input" placeholder="Search for recipes..." 
+                           class="w-full px-6 py-4 rounded-full shadow-md focus:outline-none focus:ring-2 focus:ring-orange-300 text-gray-800">
+                    <button id="search-btn" class="absolute right-2 top-2 bg-orange-500 text-white p-2 rounded-full hover:bg-orange-600 transition">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                
+                <div class="flex flex-wrap justify-center gap-3 mt-6" id="category-filters">
+                    <button class="category-chip px-4 py-2 bg-white text-orange-500 rounded-full shadow-sm hover:bg-orange-100">All</button>
+                    <button class="category-chip px-4 py-2 bg-white text-orange-500 rounded-full shadow-sm hover:bg-orange-100">Create</button>
+                    <button class="category-chip px-4 py-2 bg-white text-orange-500 rounded-full shadow-sm hover:bg-orange-100">A</button>
+                    <button class="category-chip px-4 py-2 bg-white text-orange-500 rounded-full shadow-sm hover:bg-orange-100">Special</button>
+                    <button class="category-chip px-4 py-2 bg-white text-orange-500 rounded-full shadow-sm hover:bg-orange-100">Big</button>
+                    <button class="category-chip px-4 py-2 bg-white text-orange-500 rounded-full shadow-sm hover:bg-orange-100">Day</button>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <div id="recipes-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Recipe cards will be dynamically inserted here -->
+        </div>
+        
+        <div id="no-results" class="hidden text-center py-12">
+            <i class="fas fa-search text-5xl text-gray-300 mb-4"></i>
+            <h3 class="text-2xl font-medium text-gray-500">No recipes found</h3>
+            <p class="text-gray-400 mt-2">Try adjusting your search or filter criteria</p>
+        </div>
+    </main>
+    
+    <!-- Recipe Detail Modal -->
+    <div id="recipe-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="relative h-screen w-full flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto animate-scale">
+                <button id="close-modal" class="absolute top-4 right-4 bg-gray-100 p-2 rounded-full hover:bg-gray-200 transition">
+                    <i class="fas fa-times text-gray-600"></i>
+                </button>
+                
+                <div id="modal-content" class="p-6">
+                    <!-- Modal content will be dynamically inserted here -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Recipe Modal -->
+    <div id="add-recipe-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="relative h-screen w-full flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-scale">
+                <button id="close-add-modal" class="absolute top-4 right-4 bg-gray-100 p-2 rounded-full hover:bg-gray-200 transition">
+                    <i class="fas fa-times text-gray-600"></i>
+                </button>
+                
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold mb-6 text-orange-500">Add New Recipe</h2>
+                    
+                    <form id="recipe-form" class="space-y-4">
+                        <div>
+                            <label for="recipe-name" class="block text-gray-700 mb-2">Recipe Name</label>
+                            <input type="text" id="recipe-name" required 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-300 focus:border-orange-300">
+                        </div>
+                        
+                        <div>
+                            <label for="recipe-image" class="block text-gray-700 mb-2">Image URL</label>
+                            <input type="url" id="recipe-image" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-300 focus:border-orange-300">
+                        </div>
+                        
+                        <div>
+                            <label for="recipe-category" class="block text-gray-700 mb-2">Category</label>
+                            <select id="recipe-category" required 
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-300 focus:border-orange-300">
+                                <option value="">Select a category</option>
+                                <option value="Breakfast">Breakfast</option>
+                                <option value="Lunch">Lunch</option>
+                                <option value="Dinner">Dinner</option>
+                                <option value="Dessert">Dessert</option>
+                                <option value="Vegetarian">Vegetarian</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="recipe-time" class="block text-gray-700 mb-2">Prep Time (minutes)</label>
+                            <input type="number" id="recipe-time" required 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-300 focus:border-orange-300">
+                        </div>
+                        
+                        <div>
+                            <label for="recipe-ingredients" class="block text-gray-700 mb-2">Ingredients (one per line)</label>
+                            <textarea id="recipe-ingredients" rows="4" required 
+                                      class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-300 focus:border-orange-300"></textarea>
+                        </div>
+                        
+                        <div>
+                            <label for="recipe-instructions" class="block text-gray-700 mb-2">Instructions</label>
+                            <textarea id="recipe-instructions" rows="6" required 
+                                      class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-300 focus:border-orange-300"></textarea>
+                        </div>
+                        
+                        <div class="pt-4">
+                            <button type="submit" class="w-full bg-orange-500 text-white py-3 rounded-lg font-medium hover:bg-orange-600 transition">
+                                Save Recipe
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Sample recipe data
+        const recipes = [
+            {
+                id: 1,
+                name: "King Bag",
+                image: "https://cdn.pixabay.com/photo/2018/04/05/04/06/hamburger-3291829_1280.jpg",
+                category: "Classic Cheeseburger",
+                time: 10,
+                ingredients: [
+                    "2 slices whole grain bread",
+                    "2 tomatoes",
+                    "2 pepinos",
+                    "Salt and pepper to taste",
+                    "Red pepper flakes (optional)",
+                    "Lettuce leaves",   
+                ],
+                instructions: "1. Toast the bread until golden and crisp.  3. Sprinkle with red pepper flakes if desired."
+            },
+            {
+                id: 2,
+                name: "Crunchy Veggie Stir-Fry",
+                image: "https://cdn.pixabay.com/photo/2020/06/24/22/08/spicy-5337836_1280.jpg",
+                category: "Crunchy Veggie Stir-Fry Burger",
+                time: 20,
+                ingredients: [
+                    "2 Breads)",
+                    "4 Bacon slices",
+                    "2 Cheese slices",
+                    "2 tomatoes slices",
+                    "Lettuce leaves",
+                    "1 tbsp sesame oil",
+                    "2 tbsp vegetable oil",
+                    
+                    
+                ],
+                instructions: "1. Heat vegetable oil in a wok or large pan over high heat. 2. Add ginger and garlic, stir for 30 seconds. 3. Add vegetables and stir fry for 5-6 minutes until crisp-tender. 4. In a small bowl, mix soy sauce, honey, sesame oil, cornstarch and water. 5. Pour sauce over vegetables and stir until thickened."
+            },
+            {
+                id: 3,
+                name: "Classic Beef Burger",
+                image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80",
+                category: "Supreme Burger",
+                time: 25,
+                ingredients: [
+                    "1 lb ground beef (80/20)",
+                    "1 tsp salt",
+                    "1/2 tsp black pepper",
+                    "1 tsp garlic powder",
+                    "4 burger buns",
+                    "Lettuce, tomato, onion for serving",
+                    "Cheese slices (optional)",
+                    "Condiments of choice"
+                ],
+                instructions: "1. Mix ground beef with salt, pepper and garlic powder. Form into 4 patties. 2. Heat grill or pan over medium-high heat. 3. Cook patties for 4-5 minutes per side for medium. 4. Add cheese if using and let melt. 5. Toast buns lightly. 6. Assemble burgers with your favorite toppings and condiments."
+            },
+            {
+                id: 4,
+                name: "Big Cheese Burger",
+                image: "https://cdn.pixabay.com/photo/2014/05/27/11/31/hamburger-355342_1280.jpg",
+                category: "Big Cheese Burger",
+                time: 20    ,
+                ingredients: [
+                    "2 Bread slices",
+                    "4 pieces of red chili peppers",
+                    "1 tsp salt",
+                    "3 pieces of green chili peppers",
+                    "1 piece of cheddar cheese",
+                    "tomato ketchup",
+                    "Onios",
+                    "Lettuce leaves"
+                ],
+                instructions: "1. Assemble the burger by layering the ingredients between the bread slices. 2. Serve with tomato ketchup and enjoy!"
+            },
+            {
+                id: 5,
+                name: "Big Family Burger`",
+                image: "https://cdn.pixabay.com/photo/2020/06/03/10/53/burger-5254459_1280.jpg",
+                category: "Big Family Burger",
+                time: 15,
+                ingredients: [
+                    "2 cups cooked quinoa",
+                    "1 cup cherry tomatoes, halved",
+                    "Cheese slices",
+                    "piece of red chili peppers",
+                    "1/4 cup red onion, finely chopped",
+                    "1/4 cup feta cheese, crumbled",
+                    "2 tbsp olive oil",
+                    "1 tbsp lemon juice",
+                    "Salt and pepper to taste"
+                ],
+                instructions: "1. In a large bowl, combine quinoa, tomatoes, cucumber, avocado and red onion. 2. In a small bowl, whisk together olive oil, lemon juice, salt and pepper. 3. Pour dressing over salad and toss gently to combine. 4. Sprinkle with feta cheese before serving. 5. Can be served immediately or chilled for later."
+            },
+            {
+                id: 6,
+                name: "President Burger",
+                image: "https://cdn.pixabay.com/photo/2019/10/10/14/51/hamburger-4539716_1280.jpg",
+                category: "Bigger Burger",
+                time: 20,
+                ingredients: [
+                    "tomatoes",
+                    "Chilli peppers",
+                    "Onions",
+                    "Lettuce leaves",
+                    "Meat of churrasco",
+                    "Cheese slices",
+                    "2 bread slices",
+                    "Salt and pepper to taste"
+                ],
+                instructions: "1. Preheat grill to medium-high heat. 2. Season the meat with salt and pepper.  4. Heat a lightly oiled griddle or frying pan over medium-high heat. 5. Pour batter onto griddle, using approximately 1/4 cup for each pancake. 6. Cook until bubbles form and edges are dry, about 2-3 minutes. Flip and cook until golden brown on the other side, about 1-2 minutes more."
+            }
+        ];
+        // DOM Elements
+        const recipesContainer = document.getElementById('recipes-container');
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const categoryFilters = document.getElementById('category-filters');
+        const noResults = document.getElementById('no-results');
+        const recipeModal = document.getElementById('recipe-modal');
+        const closeModal = document.getElementById('close-modal');
+        const modalContent = document.getElementById('modal-content');
+        const addRecipeBtn = document.getElementById('add-recipe-btn');
+        const addRecipeModal = document.getElementById('add-recipe-modal');
+        const closeAddModal = document.getElementById('close-add-modal');
+        const recipeForm = document.getElementById('recipe-form');
+        // Current filter state
+        let currentFilter = 'All';
+        let currentSearch = '';
+        // Initialize the app
+        function init() {
+            renderRecipes(recipes);
+            setupEventListeners();
+        }
+        // Set up event listeners
+        function setupEventListeners() {
+            // Search functionality
+            searchBtn.addEventListener('click', handleSearch);
+            searchInput.addEventListener('keyup', (e) => {
+                if (e.key === 'Enter') handleSearch();
+            });
+            // Category filter buttons
+            categoryFilters.addEventListener('click', (e) => {
+                if (e.target.classList.contains('category-chip')) {
+                    // Update active state
+                    document.querySelectorAll('.category-chip').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    e.target.classList.add('active');
+                    
+                    currentFilter = e.target.textContent;
+                    filterRecipes();
+                }
+            });
+            // Modal controls
+            closeModal.addEventListener('click', () => {
+                recipeModal.classList.add('hidden');
+            });
+            closeAddModal.addEventListener('click', () => {
+                addRecipeModal.classList.add('hidden');
+            });
+            // Add recipe button
+            addRecipeBtn.addEventListener('click', () => {
+                addRecipeModal.classList.remove('hidden');
+            });
+            // Recipe form submission
+            recipeForm.addEventListener('submit', handleAddRecipe);
+        }
+        // Handle search
+        function handleSearch() {
+            currentSearch = searchInput.value.trim().toLowerCase();
+            filterRecipes();
+        }
+        // Filter recipes based on search and category
+        function filterRecipes() {
+            let filtered = recipes;
+            
+            // Apply category filter
+            if (currentFilter !== 'All') {
+                filtered = filtered.filter(recipe => recipe.category === currentFilter);
+            }
+            
+            // Apply search filter
+            if (currentSearch) {
+                filtered = filtered.filter(recipe => 
+                    recipe.name.toLowerCase().includes(currentSearch) ||
+                    recipe.ingredients.some(ing => ing.toLowerCase().includes(currentSearch))
+                );
+            }
+            
+            renderRecipes(filtered);
+            
+            // Show no results message if needed
+            if (filtered.length === 0) {
+                noResults.classList.remove('hidden');
+            } else {
+                noResults.classList.add('hidden');
+            }
+        }
+        // Render recipes to the DOM
+        function renderRecipes(recipesToRender) {
+            recipesContainer.innerHTML = '';
+            
+            recipesToRender.forEach(recipe => {
+                const recipeCard = document.createElement('div');
+                recipeCard.className = 'recipe-card bg-white rounded-xl shadow-md overflow-hidden cursor-pointer';
+                recipeCard.innerHTML = `
+                    <div onclick="showRecipeDetails(${recipe.id})">
+                        <img src="${recipe.image}" alt="${recipe.name}" class="w-full h-48 object-cover">
+                        <div class="p-6">
+                            <div class="flex justify-between items-start">
+                                <h3 class="text-xl font-bold text-gray-800">${recipe.name}</h3>
+                                <span class="bg-orange-100 text-orange-500 text-xs px-2 py-1 rounded-full">${recipe.category}</span>
+                            </div>
+                            <div class="mt-4 flex items-center text-gray-500">
+                                <i class="fas fa-clock mr-2"></i>
+                                <span>${recipe.time} mins</span>
+                            </div>
+                            <div class="mt-4">
+                                <h4 class="text-sm font-medium text-gray-700">Key Ingredients:</h4>
+                                <p class="text-sm text-gray-500 mt-1 truncate">${recipe.ingredients.slice(0, 3).join(', ')}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                recipesContainer.appendChild(recipeCard);
+            });
+        }
+        // Show recipe details in modal
+        function showRecipeDetails(recipeId) {
+            const recipe = recipes.find(r => r.id === recipeId);
+            if (!recipe) return;
+            
+            modalContent.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <img src="${recipe.image}" alt="${recipe.name}" class="w-full h-64 lg:h-full object-cover rounded-lg">
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800">${recipe.name}</h2>
+                                <div class="mt-2 flex items-center text-gray-500">
+                                    <i class="fas fa-clock mr-2"></i>
+                                    <span>${recipe.time} mins</span>
+                                    <span class="mx-2">•</span>
+                                    <i class="fas fa-utensils mr-2"></i>
+                                    <span>${recipe.category}</span>
+                                </div>
+                            </div>
+                            <button onclick="deleteRecipe(${recipe.id})" class="text-red-500 hover:text-red-700">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="mt-8">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Ingredients</h3>
+                            <ul class="space-y-2">
+                                ${recipe.ingredients.map(ing => `
+                                    <li class="flex items-start">
+                                        <input type="checkbox" class="ingredient-checkbox mt-1 mr-3">
+                                        <span>${ing}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                        
+                        <div class="mt-8">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Instructions</h3>
+                            <div class="prose max-w-none">
+                                <p>${recipe.instructions.replace(/\n/g, '<br>')}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            recipeModal.classList.remove('hidden');
+        }
+        // Handle adding a new recipe
+        function handleAddRecipe(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('recipe-name').value;
+            const image = document.getElementById('recipe-image').value || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80';
+            const category = document.getElementById('recipe-category').value;
+            const time = parseInt(document.getElementById('recipe-time').value);
+            const ingredients = document.getElementById('recipe-ingredients').value.split('\n').filter(i => i.trim());
+            const instructions = document.getElementById('recipe-instructions').value;
+            
+            const newRecipe = {
+                id: recipes.length > 0 ? Math.max(...recipes.map(r => r.id)) + 1 : 1,
+                name,
+                image,
+                category,
+                time,
+                ingredients,
+                instructions
+            };
+            
+            recipes.unshift(newRecipe);
+            renderRecipes(recipes);
+            addRecipeModal.classList.add('hidden');
+            recipeForm.reset();
+            
+            // Scroll to top to see the new recipe
+            window.scrollTo(0, 0);
+        }
+        // Delete a recipe
+        function deleteRecipe(recipeId) {
+            if (confirm('Are you sure you want to delete this recipe?')) {
+                const index = recipes.findIndex(r => r.id === recipeId);
+                if (index !== -1) {
+                    recipes.splice(index, 1);
+                    recipeModal.classList.add('hidden');
+                    filterRecipes();
+                }
+            }
+        }
+        // Make functions available globally for inline event handlers
+        window.showRecipeDetails = showRecipeDetails;
+        window.deleteRecipe = deleteRecipe;
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
+     
